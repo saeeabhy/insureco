@@ -13,7 +13,6 @@ import {
   Dropdown,
   DatePicker,
   DatePickerInput,
-  FileUploader,
   RadioButtonGroup,
   RadioButton,
   Form,
@@ -21,39 +20,45 @@ import {
 } from '@carbon/react';
 import { ArrowLeft, ArrowRight, Checkmark, DocumentAdd } from '@carbon/icons-react';
 import StepBreadcrumb from '../../components/StepBreadcrumb';
-import { mockProperties, mockVehicles } from '../../data/businessMockData';
+import { mockProperties, mockVehicles, addNewClaim, getAssetById } from '../../data/businessMockData';
 import { formatVehicleName } from '../../utils/businessHelpers';
 import './FileClaimPage.scss';
 
 /**
  * FileClaimPage - Multi-step claim filing process
  * Step 1: Select Asset
- * Step 2: Claim Details
- * Step 3: Incident Information
+ * Step 2: Claim Details (type + amount)
+ * Step 3: Incident Information (date + description)
  * Step 4: Review & Submit
  */
 export default function FileClaimPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  
+
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState({
     assetType: location.state?.assetType || '',
     assetId: location.state?.assetId || '',
     claimType: '',
     incidentDate: '',
-    incidentTime: '',
-    incidentLocation: '',
     description: '',
-    policeReportFiled: '',
-    policeReportNumber: '',
-    witnessName: '',
-    witnessContact: '',
-    estimatedDamage: '',
-    files: [],
+    estimatedAmount: '',
   });
 
   const [errors, setErrors] = useState({});
+
+  const CLAIM_TYPE_OPTIONS = [
+    { id: 'water-damage', text: 'Water Damage' },
+    { id: 'fire', text: 'Fire' },
+    { id: 'theft', text: 'Theft' },
+    { id: 'accident', text: 'Accident' },
+    { id: 'collision', text: 'Collision' },
+    { id: 'vandalism', text: 'Vandalism' },
+    { id: 'weather-damage', text: 'Weather Damage' },
+    { id: 'equipment-breakdown', text: 'Equipment Breakdown' },
+    { id: 'windshield', text: 'Windshield' },
+    { id: 'other', text: 'Other' },
+  ];
 
   const steps = [
     { label: 'Select Asset', status: 'current' },
@@ -85,18 +90,6 @@ export default function FileClaimPage() {
     text: `${formatVehicleName(v)} - ${v.licensePlate} (${v.id})`,
   }));
 
-  const claimTypeOptions = [
-    { id: 'collision', text: 'Collision' },
-    { id: 'theft', text: 'Theft' },
-    { id: 'vandalism', text: 'Vandalism' },
-    { id: 'fire', text: 'Fire' },
-    { id: 'water-damage', text: 'Water Damage' },
-    { id: 'weather-damage', text: 'Weather Damage' },
-    { id: 'equipment-breakdown', text: 'Equipment Breakdown' },
-    { id: 'windshield', text: 'Windshield' },
-    { id: 'other', text: 'Other' },
-  ];
-
   const handleInputChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
     // Clear error for this field
@@ -113,11 +106,13 @@ export default function FileClaimPage() {
       if (!formData.assetId) newErrors.assetId = 'Please select an asset';
     } else if (step === 1) {
       if (!formData.claimType) newErrors.claimType = 'Please select a claim type';
-      if (!formData.incidentDate) newErrors.incidentDate = 'Please provide incident date';
-      if (!formData.incidentLocation) newErrors.incidentLocation = 'Please provide incident location';
+      if (!formData.estimatedAmount || parseFloat(formData.estimatedAmount) <= 0) {
+        newErrors.estimatedAmount = 'Please provide a valid claim amount greater than $0';
+      }
     } else if (step === 2) {
-      if (!formData.description || formData.description.length < 20) {
-        newErrors.description = 'Please provide a detailed description (at least 20 characters)';
+      if (!formData.incidentDate) newErrors.incidentDate = 'Please provide incident date';
+      if (!formData.description || formData.description.length < 10) {
+        newErrors.description = 'Please provide a detailed description (at least 10 characters)';
       }
     }
 
@@ -136,19 +131,37 @@ export default function FileClaimPage() {
   };
 
   const handleSubmit = () => {
-    // In real app, submit to API
-    console.log('Submitting claim:', formData);
-    
-    // Navigate to success page or dashboard
-    navigate('/business/dashboard', {
-      state: {
-        notification: {
-          kind: 'success',
-          title: 'Claim filed successfully',
-          subtitle: 'Your claim has been submitted and is being reviewed.',
-        },
-      },
-    });
+    if (validateStep(2)) {
+      try {
+        // Create the claim using the mock data function
+        const newClaim = addNewClaim({
+          assetType: formData.assetType,
+          assetId: formData.assetId,
+          claimType: formData.claimType,
+          incidentDate: formData.incidentDate,
+          description: formData.description,
+          estimatedAmount: formData.estimatedAmount,
+        });
+
+        // Get asset name for notification
+        const asset = getAssetById(formData.assetId);
+        const assetName = asset ? asset.name : 'your asset';
+
+        // Navigate to dashboard with success notification
+        navigate('/business/dashboard', {
+          state: {
+            notification: {
+              kind: 'success',
+              title: 'Claim filed successfully',
+              subtitle: `Your ${formData.claimType} claim for ${assetName} has been submitted for review. Claim ID: ${newClaim.id}`,
+            },
+          },
+        });
+      } catch (error) {
+        console.error('Error filing claim:', error);
+        setErrors({ submit: 'Failed to submit claim. Please try again.' });
+      }
+    }
   };
 
   const renderStepContent = () => {
@@ -210,58 +223,33 @@ export default function FileClaimPage() {
         return (
           <div className="step-content">
             <Heading className="step-title">Claim Details</Heading>
-            <p className="step-description">Provide basic information about the claim.</p>
+            <p className="step-description">Tell us about the type of incident and estimated damage amount.</p>
 
             <Form>
               <Dropdown
                 id="claim-type"
-                titleText="Claim Type"
-                label="Select claim type"
-                items={claimTypeOptions}
+                titleText="Incident Type"
+                label="Select incident type"
+                items={CLAIM_TYPE_OPTIONS}
                 itemToString={(item) => item ? item.text : ''}
-                selectedItem={claimTypeOptions.find(c => c.id === formData.claimType)}
+                selectedItem={CLAIM_TYPE_OPTIONS.find(c => c.id === formData.claimType)}
                 onChange={({ selectedItem }) => handleInputChange('claimType', selectedItem?.id || '')}
                 invalid={!!errors.claimType}
                 invalidText={errors.claimType}
               />
 
-              <DatePicker
-                datePickerType="single"
-                onChange={(dates) => handleInputChange('incidentDate', dates[0] || '')}
-              >
-                <DatePickerInput
-                  id="incident-date"
-                  labelText="Incident Date"
-                  placeholder="mm/dd/yyyy"
-                  invalid={!!errors.incidentDate}
-                  invalidText={errors.incidentDate}
-                />
-              </DatePicker>
-
               <TextInput
-                id="incident-time"
-                labelText="Incident Time (Optional)"
-                placeholder="e.g., 3:30 PM"
-                value={formData.incidentTime}
-                onChange={(e) => handleInputChange('incidentTime', e.target.value)}
-              />
-
-              <TextInput
-                id="incident-location"
-                labelText="Incident Location"
-                placeholder="e.g., 123 Main St, San Francisco, CA"
-                value={formData.incidentLocation}
-                onChange={(e) => handleInputChange('incidentLocation', e.target.value)}
-                invalid={!!errors.incidentLocation}
-                invalidText={errors.incidentLocation}
-              />
-
-              <TextInput
-                id="estimated-damage"
-                labelText="Estimated Damage Amount (Optional)"
+                id="estimated-amount"
+                labelText="Estimated Claim Amount"
                 placeholder="e.g., 5000"
-                value={formData.estimatedDamage}
-                onChange={(e) => handleInputChange('estimatedDamage', e.target.value)}
+                type="number"
+                min="0"
+                step="0.01"
+                value={formData.estimatedAmount}
+                onChange={(e) => handleInputChange('estimatedAmount', e.target.value)}
+                invalid={!!errors.estimatedAmount}
+                invalidText={errors.estimatedAmount}
+                helperText="Please provide your estimate of the total damage or loss"
               />
             </Form>
           </div>
@@ -271,70 +259,48 @@ export default function FileClaimPage() {
         return (
           <div className="step-content">
             <Heading className="step-title">Incident Information</Heading>
-            <p className="step-description">Provide detailed information about what happened.</p>
+            <p className="step-description">Provide details about when and what happened.</p>
 
             <Form>
+              <DatePicker
+                datePickerType="single"
+                onChange={(dates) => handleInputChange('incidentDate', dates[0] || '')}
+              >
+                <DatePickerInput
+                  id="incident-date"
+                  labelText="Date of Incident"
+                  placeholder="mm/dd/yyyy"
+                  invalid={!!errors.incidentDate}
+                  invalidText={errors.incidentDate}
+                />
+              </DatePicker>
+
               <TextArea
                 id="description"
-                labelText="Description of Incident"
+                labelText="Detailed Description"
                 placeholder="Describe what happened in detail..."
                 rows={6}
                 value={formData.description}
                 onChange={(e) => handleInputChange('description', e.target.value)}
                 invalid={!!errors.description}
                 invalidText={errors.description}
-                helperText="Please provide as much detail as possible (minimum 20 characters)"
-              />
-
-              <RadioButtonGroup
-                legendText="Was a police report filed?"
-                name="policeReportFiled"
-                valueSelected={formData.policeReportFiled}
-                onChange={(value) => handleInputChange('policeReportFiled', value)}
-              >
-                <RadioButton labelText="Yes" value="yes" id="police-yes" />
-                <RadioButton labelText="No" value="no" id="police-no" />
-              </RadioButtonGroup>
-
-              {formData.policeReportFiled === 'yes' && (
-                <TextInput
-                  id="police-report-number"
-                  labelText="Police Report Number"
-                  placeholder="e.g., PR-2024-12345"
-                  value={formData.policeReportNumber}
-                  onChange={(e) => handleInputChange('policeReportNumber', e.target.value)}
-                />
-              )}
-
-              <TextInput
-                id="witness-name"
-                labelText="Witness Name (Optional)"
-                placeholder="e.g., John Smith"
-                value={formData.witnessName}
-                onChange={(e) => handleInputChange('witnessName', e.target.value)}
-              />
-
-              <TextInput
-                id="witness-contact"
-                labelText="Witness Contact (Optional)"
-                placeholder="e.g., phone or email"
-                value={formData.witnessContact}
-                onChange={(e) => handleInputChange('witnessContact', e.target.value)}
-              />
-
-              <FileUploader
-                labelTitle="Upload Supporting Documents"
-                labelDescription="Upload photos, receipts, or other supporting documents (max 5MB each)"
-                buttonLabel="Add files"
-                accept={['.jpg', '.jpeg', '.png', '.pdf']}
-                multiple
-                filenameStatus="edit"
+                helperText="Please provide as much detail as possible (minimum 10 characters)"
               />
             </Form>
           </div>
         );
 
-      case 3:
+      case 3: {
+        const asset = getAssetById(formData.assetId);
+        const claimTypeLabel = CLAIM_TYPE_OPTIONS.find(c => c.id === formData.claimType)?.text || 'N/A';
+        const incidentDateFormatted = formData.incidentDate
+          ? new Date(formData.incidentDate).toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric'
+            })
+          : 'N/A';
+
         return (
           <div className="step-content">
             <Heading className="step-title">Review & Submit</Heading>
@@ -348,6 +314,10 @@ export default function FileClaimPage() {
                   <p>{formData.assetType === 'property' ? 'Property' : 'Vehicle'}</p>
                 </div>
                 <div className="review-item">
+                  <label>Asset Name</label>
+                  <p>{asset ? asset.name : 'N/A'}</p>
+                </div>
+                <div className="review-item">
                   <label>Asset ID</label>
                   <p>{formData.assetId}</p>
                 </div>
@@ -356,43 +326,35 @@ export default function FileClaimPage() {
               <div className="review-group">
                 <h5>Claim Details</h5>
                 <div className="review-item">
-                  <label>Claim Type</label>
-                  <p>{claimTypeOptions.find(c => c.id === formData.claimType)?.text || 'N/A'}</p>
+                  <label>Incident Type</label>
+                  <p>{claimTypeLabel}</p>
                 </div>
                 <div className="review-item">
-                  <label>Incident Date</label>
-                  <p>{formData.incidentDate ? new Date(formData.incidentDate).toLocaleDateString() : 'N/A'}</p>
+                  <label>Estimated Claim Amount</label>
+                  <p>${parseFloat(formData.estimatedAmount || 0).toFixed(2)}</p>
                 </div>
-                <div className="review-item">
-                  <label>Incident Location</label>
-                  <p>{formData.incidentLocation || 'N/A'}</p>
-                </div>
-                {formData.estimatedDamage && (
-                  <div className="review-item">
-                    <label>Estimated Damage</label>
-                    <p>${formData.estimatedDamage}</p>
-                  </div>
-                )}
               </div>
 
               <div className="review-group">
                 <h5>Incident Information</h5>
                 <div className="review-item">
+                  <label>Date of Incident</label>
+                  <p>{incidentDateFormatted}</p>
+                </div>
+                <div className="review-item">
                   <label>Description</label>
                   <p>{formData.description || 'N/A'}</p>
                 </div>
-                <div className="review-item">
-                  <label>Police Report Filed</label>
-                  <p>{formData.policeReportFiled === 'yes' ? 'Yes' : 'No'}</p>
-                </div>
-                {formData.policeReportFiled === 'yes' && formData.policeReportNumber && (
-                  <div className="review-item">
-                    <label>Police Report Number</label>
-                    <p>{formData.policeReportNumber}</p>
-                  </div>
-                )}
               </div>
             </div>
+
+            {errors.submit && (
+              <InlineNotification
+                kind="error"
+                title="Submission Error"
+                subtitle={errors.submit}
+              />
+            )}
 
             <InlineNotification
               kind="info"
@@ -402,6 +364,7 @@ export default function FileClaimPage() {
             />
           </div>
         );
+      }
 
       default:
         return null;
