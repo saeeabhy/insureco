@@ -1485,3 +1485,75 @@ export function getActiveProperties() {
 export function getActiveVehicles() {
   return mockVehicles.filter(vehicle => vehicle.status === 'Active');
 }
+
+// =============================================================================
+// CLAIM FILING HELPERS
+// =============================================================================
+
+/**
+ * Generate a unique claim ID
+ * Format: CLM-BUS-YYYY-XXX
+ */
+function generateClaimId() {
+  const year = new Date().getFullYear();
+  const maxNumber = mockBusinessClaims.length + 1;
+  const paddedNumber = String(maxNumber).padStart(3, '0');
+  return `CLM-BUS-${year}-${paddedNumber}`;
+}
+
+/**
+ * Get deductible for asset type
+ */
+function getDeductibleForAsset(assetId) {
+  const property = getPropertyById(assetId);
+  if (property) return property.deductible;
+
+  const vehicle = getVehicleById(assetId);
+  if (vehicle) return vehicle.deductible;
+
+  return 0;
+}
+
+/**
+ * Add a new claim to the mock data
+ * @param {Object} claimData - Claim information
+ * @returns {Object} - The newly created claim
+ */
+export function addNewClaim(claimData) {
+  const asset = getAssetById(claimData.assetId);
+  const newClaim = {
+    id: generateClaimId(),
+    assetType: claimData.assetType,
+    assetId: claimData.assetId,
+    assetName: asset.name,
+    claimType: claimData.claimType,
+    incidentDate: claimData.incidentDate,
+    filedDate: new Date().toISOString().split('T')[0],
+    status: 'Submitted',
+    claimAmount: parseFloat(claimData.estimatedAmount) || 0,
+    approvedAmount: null,
+    deductible: getDeductibleForAsset(claimData.assetId),
+    description: claimData.description,
+    adjuster: null,
+    estimatedResolutionDate: null,
+  };
+
+  mockBusinessClaims.push(newClaim);
+
+  // Update the asset's claims count and open claims
+  if (claimData.assetType === 'property') {
+    const property = getPropertyById(claimData.assetId);
+    if (property) {
+      property.claimsCount += 1;
+      property.openClaims += 1;
+    }
+  } else if (claimData.assetType === 'vehicle') {
+    const vehicle = getVehicleById(claimData.assetId);
+    if (vehicle) {
+      vehicle.claimsCount += 1;
+      vehicle.openClaims += 1;
+    }
+  }
+
+  return newClaim;
+}
