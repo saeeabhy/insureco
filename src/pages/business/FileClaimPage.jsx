@@ -138,14 +138,14 @@ export default function FileClaimPage() {
   const handleSubmit = () => {
     // In real app, submit to API
     console.log('Submitting claim:', formData);
-    
-    // Navigate to success page or dashboard
-    navigate('/business/dashboard', {
+
+    // Navigate to claims page with success message
+    navigate('/business/claims', {
       state: {
         notification: {
           kind: 'success',
-          title: 'Claim filed successfully',
-          subtitle: 'Your claim has been submitted and is being reviewed.',
+          title: 'Claim filed successfully!',
+          subtitle: 'Your claim has been submitted and is being reviewed. An adjuster will contact you within 2 business days.',
         },
       },
     });

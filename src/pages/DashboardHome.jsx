@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Grid,
@@ -26,10 +26,26 @@ import {
   ErrorFilled,
   WarningFilled,
 } from '@carbon/icons-react';
+import FileClaimModal from '../components/FileClaimModal';
 import './DashboardHome.scss';
 
 export default function DashboardHome() {
   const navigate = useNavigate();
+  const [isFileClaimModalOpen, setIsFileClaimModalOpen] = useState(false);
+
+  const handleFileClaimClick = () => {
+    setIsFileClaimModalOpen(true);
+  };
+
+  const handleClaimModalClose = () => {
+    setIsFileClaimModalOpen(false);
+  };
+
+  const handleClaimModalSuccess = (formData) => {
+    console.log('Claim submitted:', formData);
+    // In a real app, you would submit to an API here
+    // For now, just close the modal
+  };
 
   const policies = [
     { 
@@ -123,7 +139,8 @@ export default function DashboardHome() {
   };
 
   return (
-    <Grid fullWidth className="dashboard-home">
+    <>
+      <Grid fullWidth className="dashboard-home">
       <Column lg={16} md={8} sm={4} className="dashboard-header">
         <Heading className="dashboard-title">My Dashboard</Heading>
         <p className="dashboard-subtitle">
@@ -145,7 +162,7 @@ export default function DashboardHome() {
             <ArrowRight size={20} className="action-arrow" />
           </ClickableTile>
 
-          <ClickableTile className="action-tile">
+          <ClickableTile className="action-tile" onClick={handleFileClaimClick}>
             <div className="action-icon">
               <Task size={32} />
             </div>
@@ -359,6 +376,14 @@ export default function DashboardHome() {
           </div>
         </Tile>
       </Column>
-    </Grid>
+      </Grid>
+
+      {/* File a Claim Modal */}
+      <FileClaimModal
+        isOpen={isFileClaimModalOpen}
+        onClose={handleClaimModalClose}
+        onSuccess={handleClaimModalSuccess}
+      />
+    </>
   );
 }
