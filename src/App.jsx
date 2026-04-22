@@ -6,6 +6,7 @@ import LoginPage from "./pages/LoginPage";
 import SignUpPage from "./pages/SignUpPage";
 import SignUpConfirmationPage from "./pages/SignUpConfirmationPage";
 import DashboardHome from "./pages/DashboardHome";
+import FileClaimPage from "./pages/FileClaimPage";
 import AboutPage from "./pages/AboutPage";
 import ThemePreviewPage from "./pages/ThemePreviewPage";
 import ProgressIndicatorPreview from "./pages/ProgressIndicatorPreview";
@@ -17,7 +18,7 @@ import AddPropertyPage from "./pages/business/AddPropertyPage";
 import FleetPage from "./pages/business/FleetPage";
 import VehicleDetailPage from "./pages/business/VehicleDetailPage";
 import AddVehiclePage from "./pages/business/AddVehiclePage";
-import FileClaimPage from "./pages/business/FileClaimPage";
+import BusinessFileClaimPage from "./pages/business/FileClaimPage";
 import MakePaymentPage from "./pages/business/MakePaymentPage";
 import MapPage from "./pages/business/MapPage";
 import FinancialDashboard1 from "./pages/FinancialDashboard1";
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/signup" element={<SignUpPage />} />
         <Route path="/signup/confirmation" element={<SignUpConfirmationPage />} />
         <Route path="/dashboard" element={<DashboardHome />} />
+        <Route path="/file-claim" element={<FileClaimPage />} />
         <Route path="/financial-dashboards" element={<FinancialDashboardOptions />} />
         <Route path="/financial-dashboard-1" element={<FinancialDashboard1 />} />
         <Route path="/financial-dashboard-2" element={<FinancialDashboard2 />} />
@@ -54,7 +56,7 @@ export default function App() {
         <Route path="/business/map" element={<MapPage />} />
         <Route path="/business/claims" element={<BusinessComingSoon />} />
         <Route path="/business/payments" element={<BusinessComingSoon />} />
-        <Route path="/business/file-claim" element={<FileClaimPage />} />
+        <Route path="/business/file-claim" element={<BusinessFileClaimPage />} />
         <Route path="/business/make-payment" element={<MakePaymentPage />} />
       </Routes>
     </Layout>

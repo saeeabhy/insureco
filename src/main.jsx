@@ -6,13 +6,16 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { BrowserRouter } from "react-router-dom";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { ClaimProvider } from "./contexts/ClaimContext";
 
 const domNode = document.getElementById("root");
 const root = createRoot(domNode);
 root.render(
   <BrowserRouter>
     <ThemeProvider>
-      <App />
+      <ClaimProvider>
+        <App />
+      </ClaimProvider>
     </ThemeProvider>
   </BrowserRouter>,
 );
