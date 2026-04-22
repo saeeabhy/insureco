@@ -23,6 +23,7 @@ import { ArrowLeft, ArrowRight, Checkmark, DocumentAdd } from '@carbon/icons-rea
 import StepBreadcrumb from '../../components/StepBreadcrumb';
 import { mockProperties, mockVehicles } from '../../data/businessMockData';
 import { formatVehicleName } from '../../utils/businessHelpers';
+import { useClaims } from '../../contexts/ClaimContext';
 import './FileClaimPage.scss';
 
 /**
@@ -35,6 +36,7 @@ import './FileClaimPage.scss';
 export default function FileClaimPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { fileClaim } = useClaims();
   
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState({
@@ -136,16 +138,17 @@ export default function FileClaimPage() {
   };
 
   const handleSubmit = () => {
-    // In real app, submit to API
-    console.log('Submitting claim:', formData);
-    
+    // File the claim using ClaimContext
+    const newClaim = fileClaim(formData);
+    console.log('Claim filed:', newClaim);
+
     // Navigate to success page or dashboard
     navigate('/business/dashboard', {
       state: {
         notification: {
           kind: 'success',
           title: 'Claim filed successfully',
-          subtitle: 'Your claim has been submitted and is being reviewed.',
+          subtitle: `Your claim ${newClaim.id} has been submitted and is being reviewed.`,
         },
       },
     });

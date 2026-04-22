@@ -26,51 +26,31 @@ import {
   ErrorFilled,
   WarningFilled,
 } from '@carbon/icons-react';
+import { useClaims } from '../contexts/ClaimContext';
 import './DashboardHome.scss';
 
 export default function DashboardHome() {
   const navigate = useNavigate();
+  const { getRecentClaims } = useClaims();
 
   const policies = [
-    { 
-      id: 'POL-2024-001', 
-      type: 'Auto Insurance', 
-      status: 'Active', 
+    {
+      id: 'POL-2024-001',
+      type: 'Auto Insurance',
+      status: 'Active',
       premium: '$124.00/mo',
       nextDue: '02/15/2024',
     },
-    { 
-      id: 'POL-2024-002', 
-      type: 'Home Insurance', 
-      status: 'Active', 
+    {
+      id: 'POL-2024-002',
+      type: 'Home Insurance',
+      status: 'Active',
       premium: '$89.00/mo',
       nextDue: '02/15/2024',
     },
   ];
 
-  const claims = [
-    {
-      id: 'CLM-2024-045',
-      type: 'Auto - Minor Collision',
-      date: '01/12/2024',
-      status: 'In Review',
-      amount: '$2,450',
-    },
-    {
-      id: 'CLM-2023-892',
-      type: 'Home - Water Damage',
-      date: '11/03/2023',
-      status: 'Approved',
-      amount: '$5,200',
-    },
-    {
-      id: 'CLM-2023-756',
-      type: 'Auto - Windshield',
-      date: '09/21/2023',
-      status: 'Paid',
-      amount: '$350',
-    },
-  ];
+  const claims = getRecentClaims(10);
 
   const policyHeaders = [
     { key: 'id', header: 'Policy ID' },
@@ -145,7 +125,7 @@ export default function DashboardHome() {
             <ArrowRight size={20} className="action-arrow" />
           </ClickableTile>
 
-          <ClickableTile className="action-tile">
+          <ClickableTile className="action-tile" onClick={() => navigate('/file-claim')}>
             <div className="action-icon">
               <Task size={32} />
             </div>
