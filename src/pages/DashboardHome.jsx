@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Grid,
   Column,
@@ -16,6 +16,7 @@ import {
   TableCell,
   Heading,
   Stack,
+  InlineNotification,
 } from '@carbon/react';
 import {
   DocumentBlank,
@@ -25,52 +26,47 @@ import {
   CheckmarkFilled,
   ErrorFilled,
   WarningFilled,
+  Close,
 } from '@carbon/icons-react';
+import { getRecentClaims, mockProperties, mockVehicles } from '../data/businessMockData';
 import './DashboardHome.scss';
 
 export default function DashboardHome() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [dismissedNotification, setDismissedNotification] = React.useState(false);
+
+  const notification = location.state?.notification;
 
   const policies = [
-    { 
-      id: 'POL-2024-001', 
-      type: 'Auto Insurance', 
-      status: 'Active', 
+    {
+      id: 'POL-2024-001',
+      type: 'Auto Insurance',
+      status: 'Active',
       premium: '$124.00/mo',
       nextDue: '02/15/2024',
     },
-    { 
-      id: 'POL-2024-002', 
-      type: 'Home Insurance', 
-      status: 'Active', 
+    {
+      id: 'POL-2024-002',
+      type: 'Home Insurance',
+      status: 'Active',
       premium: '$89.00/mo',
       nextDue: '02/15/2024',
     },
   ];
 
-  const claims = [
-    {
-      id: 'CLM-2024-045',
-      type: 'Auto - Minor Collision',
-      date: '01/12/2024',
-      status: 'In Review',
-      amount: '$2,450',
-    },
-    {
-      id: 'CLM-2023-892',
-      type: 'Home - Water Damage',
-      date: '11/03/2023',
-      status: 'Approved',
-      amount: '$5,200',
-    },
-    {
-      id: 'CLM-2023-756',
-      type: 'Auto - Windshield',
-      date: '09/21/2023',
-      status: 'Paid',
-      amount: '$350',
-    },
-  ];
+  // Transform recent claims to dashboard format
+  const recentClaimsData = getRecentClaims(3);
+  const claims = recentClaimsData.map(claim => {
+    const assetLabel = claim.assetType === 'property' ? 'Home' : 'Auto';
+    return {
+      id: claim.id,
+      type: `${assetLabel} - ${claim.claimType}`,
+      date: new Date(claim.filedDate).toLocaleDateString('en-US', { year: '2-digit', month: '2-digit', day: '2-digit' }),
+      status: claim.status,
+      amount: `$${claim.claimAmount.toLocaleString('en-US', { minimumFractionDigits: 0 })}`,
+    };
+  });
 
   const policyHeaders = [
     { key: 'id', header: 'Policy ID' },
@@ -124,6 +120,18 @@ export default function DashboardHome() {
 
   return (
     <Grid fullWidth className="dashboard-home">
+      {notification && !dismissedNotification && (
+        <Column lg={16} md={8} sm={4} className="notification-column">
+          <InlineNotification
+            kind={notification.kind}
+            title={notification.title}
+            subtitle={notification.subtitle}
+            onClose={() => setDismissedNotification(true)}
+            closeButtonAriaLabel="Close notification"
+          />
+        </Column>
+      )}
+
       <Column lg={16} md={8} sm={4} className="dashboard-header">
         <Heading className="dashboard-title">My Dashboard</Heading>
         <p className="dashboard-subtitle">
@@ -145,7 +153,10 @@ export default function DashboardHome() {
             <ArrowRight size={20} className="action-arrow" />
           </ClickableTile>
 
-          <ClickableTile className="action-tile">
+          <ClickableTile
+            className="action-tile"
+            onClick={() => navigate('/business/file-claim')}
+          >
             <div className="action-icon">
               <Task size={32} />
             </div>

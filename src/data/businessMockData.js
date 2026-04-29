@@ -1485,3 +1485,71 @@ export function getActiveProperties() {
 export function getActiveVehicles() {
   return mockVehicles.filter(vehicle => vehicle.status === 'Active');
 }
+
+/**
+ * Store for newly filed claims (in-session storage)
+ */
+let newlyFiledClaims = [];
+
+/**
+ * Add a new claim to the system
+ */
+export function addNewClaim(claimData) {
+  const nextId = Math.max(
+    ...mockBusinessClaims.map(c => parseInt(c.id.split('-').pop())),
+    ...newlyFiledClaims.map(c => parseInt(c.id.split('-').pop()))
+  ) + 1;
+
+  const today = new Date();
+  const claimTypeMap = {
+    'collision': 'Collision',
+    'theft': 'Theft',
+    'vandalism': 'Vandalism',
+    'fire': 'Fire',
+    'water-damage': 'Water Damage',
+    'weather-damage': 'Weather Damage',
+    'equipment-breakdown': 'Equipment Breakdown',
+    'windshield': 'Windshield',
+    'other': 'Other',
+  };
+
+  const assetName = claimData.assetType === 'property'
+    ? mockProperties.find(p => p.id === claimData.assetId)?.name || claimData.assetId
+    : mockVehicles.find(v => v.id === claimData.assetId)?.name || claimData.assetId;
+
+  const newClaim = {
+    id: `CLM-BUS-2024-${String(nextId).padStart(3, '0')}`,
+    assetType: claimData.assetType,
+    assetId: claimData.assetId,
+    assetName: assetName,
+    claimType: claimTypeMap[claimData.claimType] || claimData.claimType,
+    incidentDate: claimData.incidentDate,
+    filedDate: today.toISOString().split('T')[0],
+    status: 'In Review',
+    claimAmount: parseFloat(claimData.estimatedDamage) || 0,
+    approvedAmount: null,
+    deductible: claimData.assetType === 'property'
+      ? mockProperties.find(p => p.id === claimData.assetId)?.deductible || 5000
+      : mockVehicles.find(v => v.id === claimData.assetId)?.deductible || 1000,
+    description: claimData.description,
+    adjuster: 'Pending Assignment',
+    estimatedResolutionDate: null,
+  };
+
+  newlyFiledClaims.unshift(newClaim);
+  return newClaim;
+}
+
+/**
+ * Get all claims (original mock data + newly filed claims)
+ */
+export function getAllClaims() {
+  return [...newlyFiledClaims, ...mockBusinessClaims];
+}
+
+/**
+ * Get recent claims (for dashboard display)
+ */
+export function getRecentClaims(limit = 3) {
+  return getAllClaims().slice(0, limit);
+}

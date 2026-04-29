@@ -21,7 +21,7 @@ import {
 } from '@carbon/react';
 import { ArrowLeft, ArrowRight, Checkmark, DocumentAdd } from '@carbon/icons-react';
 import StepBreadcrumb from '../../components/StepBreadcrumb';
-import { mockProperties, mockVehicles } from '../../data/businessMockData';
+import { mockProperties, mockVehicles, addNewClaim } from '../../data/businessMockData';
 import { formatVehicleName } from '../../utils/businessHelpers';
 import './FileClaimPage.scss';
 
@@ -136,16 +136,21 @@ export default function FileClaimPage() {
   };
 
   const handleSubmit = () => {
-    // In real app, submit to API
-    console.log('Submitting claim:', formData);
-    
-    // Navigate to success page or dashboard
+    if (!validateStep(currentStep)) {
+      return;
+    }
+
+    // Save the claim to mock data
+    const newClaim = addNewClaim(formData);
+    console.log('Claim submitted:', newClaim);
+
+    // Navigate to dashboard with success notification
     navigate('/business/dashboard', {
       state: {
         notification: {
           kind: 'success',
           title: 'Claim filed successfully',
-          subtitle: 'Your claim has been submitted and is being reviewed.',
+          subtitle: `Your claim ${newClaim.id} has been submitted and is being reviewed.`,
         },
       },
     });
