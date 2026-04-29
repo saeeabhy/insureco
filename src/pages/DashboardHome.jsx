@@ -1,5 +1,5 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Grid,
   Column,
@@ -16,6 +16,7 @@ import {
   TableCell,
   Heading,
   Stack,
+  InlineNotification,
 } from '@carbon/react';
 import {
   DocumentBlank,
@@ -30,45 +31,76 @@ import './DashboardHome.scss';
 
 export default function DashboardHome() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [notification, setNotification] = useState(null);
+  const [claims, setClaims] = useState([]);
+
+  // Load notification from location state if present
+  useEffect(() => {
+    if (location.state?.notification) {
+      setNotification(location.state.notification);
+      // Clear notification after 8 seconds
+      const timer = setTimeout(() => setNotification(null), 8000);
+      return () => clearTimeout(timer);
+    }
+  }, [location.state]);
+
+  // Load claims from localStorage and combine with default claims
+  useEffect(() => {
+    const defaultClaims = [
+      {
+        id: 'CLM-2024-045',
+        type: 'Auto - Minor Collision',
+        date: '01/12/2024',
+        status: 'In Review',
+        amount: '$2,450',
+      },
+      {
+        id: 'CLM-2023-892',
+        type: 'Home - Water Damage',
+        date: '11/03/2023',
+        status: 'Approved',
+        amount: '$5,200',
+      },
+      {
+        id: 'CLM-2023-756',
+        type: 'Auto - Windshield',
+        date: '09/21/2023',
+        status: 'Paid',
+        amount: '$350',
+      },
+    ];
+
+    // Get user-filed claims from localStorage
+    const userClaims = JSON.parse(localStorage.getItem('userClaims') || '[]');
+
+    // Format user claims to match table structure
+    const formattedUserClaims = userClaims.map(claim => ({
+      id: claim.id,
+      type: `${claim.policyType === 'auto' ? 'Auto' : claim.policyType === 'home' ? 'Home' : 'Other'} - ${claim.type}`,
+      date: new Date(claim.submittedDate).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }),
+      status: claim.status,
+      amount: claim.amount,
+    }));
+
+    // Combine: user claims first (recent), then default claims
+    setClaims([...formattedUserClaims, ...defaultClaims]);
+  }, []);
 
   const policies = [
-    { 
-      id: 'POL-2024-001', 
-      type: 'Auto Insurance', 
-      status: 'Active', 
+    {
+      id: 'POL-2024-001',
+      type: 'Auto Insurance',
+      status: 'Active',
       premium: '$124.00/mo',
       nextDue: '02/15/2024',
     },
-    { 
-      id: 'POL-2024-002', 
-      type: 'Home Insurance', 
-      status: 'Active', 
+    {
+      id: 'POL-2024-002',
+      type: 'Home Insurance',
+      status: 'Active',
       premium: '$89.00/mo',
       nextDue: '02/15/2024',
-    },
-  ];
-
-  const claims = [
-    {
-      id: 'CLM-2024-045',
-      type: 'Auto - Minor Collision',
-      date: '01/12/2024',
-      status: 'In Review',
-      amount: '$2,450',
-    },
-    {
-      id: 'CLM-2023-892',
-      type: 'Home - Water Damage',
-      date: '11/03/2023',
-      status: 'Approved',
-      amount: '$5,200',
-    },
-    {
-      id: 'CLM-2023-756',
-      type: 'Auto - Windshield',
-      date: '09/21/2023',
-      status: 'Paid',
-      amount: '$350',
     },
   ];
 
@@ -131,6 +163,19 @@ export default function DashboardHome() {
         </p>
       </Column>
 
+      {/* Notification Banner */}
+      {notification && (
+        <Column lg={16} md={8} sm={4} className="notification-section">
+          <InlineNotification
+            kind={notification.kind}
+            title={notification.title}
+            subtitle={notification.subtitle}
+            hideCloseButton={false}
+            onClose={() => setNotification(null)}
+          />
+        </Column>
+      )}
+
       {/* Quick Actions */}
       <Column lg={16} md={8} sm={4}>
         <div className="quick-actions">
@@ -145,7 +190,7 @@ export default function DashboardHome() {
             <ArrowRight size={20} className="action-arrow" />
           </ClickableTile>
 
-          <ClickableTile className="action-tile">
+          <ClickableTile className="action-tile" onClick={() => navigate('/dashboard/file-claim')}>
             <div className="action-icon">
               <Task size={32} />
             </div>
