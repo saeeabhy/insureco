@@ -145,7 +145,7 @@ export default function FileClaimPage() {
     console.log('Claim submitted:', newClaim);
 
     // Navigate to dashboard with success notification
-    navigate('/business/dashboard', {
+    navigate('/dashboard', {
       state: {
         notification: {
           kind: 'success',
